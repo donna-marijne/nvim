@@ -39,6 +39,7 @@ vim.api.nvim_create_autocmd('TextYankPost', {
 vim.pack.add({
   'https://github.com/neovim/nvim-lspconfig',
   'https://github.com/nvim-mini/mini.nvim',
+  'https://github.com/stevearc/conform.nvim',
 })
 
 -- mini.nvim is a collection: each module is off until you call its setup()
@@ -101,6 +102,18 @@ vim.api.nvim_create_autocmd('LspAttach', {
     map('<leader>s', '<cmd>Pick lsp scope="document_symbol"<CR>', 'Symbols in file')
     map('<leader>S', '<cmd>Pick lsp scope="workspace_symbol_live"<CR>', 'Symbols in project')
   end,
+})
+
+-- Format on save
+require('conform').setup({
+  formatters_by_ft = {
+    go = { 'gofmt' },
+    python = { 'isort', 'black' }, -- run in this order
+  },
+  formatters = {
+    isort = { prepend_args = { '--profile', 'black' } }, -- so the two agree
+  },
+  format_on_save = { timeout_ms = 2000 },
 })
 
 -- Language servers (each one must be installed on your system)
