@@ -6,6 +6,9 @@ vim.g.maplocalleader = ' '
 -- indent detection and our FileType tweaks run after the filetype defaults
 vim.cmd('filetype plugin indent on')
 
+-- Let ripgrep (file and text search) include dotfiles, see the ripgreprc file
+vim.env.RIPGREP_CONFIG_PATH = vim.fn.stdpath('config') .. '/ripgreprc'
+
 -- File explorer (netrw): narrow side panel without the banner
 vim.g.netrw_winsize = 30
 vim.g.netrw_banner = 0
@@ -125,12 +128,12 @@ snippets.start_lsp_server({ match = false }) -- show them in the completion popu
 local map = vim.keymap.set
 map('n', '<leader>sh', '<cmd>Pick help<CR>', { desc = 'Search help' })
 map('n', '<leader>sk', '<cmd>Pick keymaps<CR>', { desc = 'Search keymaps' })
-map('n', '<leader>sf', '<cmd>Pick files<CR>', { desc = 'Search files' })
+map('n', '<leader><leader>', '<cmd>Pick files<CR>', { desc = 'Search files' })
 map('n', '<leader>sg', '<cmd>Pick grep_live<CR>', { desc = 'Search by grep' })
 map('n', '<leader>sd', '<cmd>Pick diagnostic<CR>', { desc = 'Search diagnostics' })
 map('n', '<leader>sr', '<cmd>Pick resume<CR>', { desc = 'Resume last search' })
 map('n', '<leader>s.', '<cmd>Pick oldfiles<CR>', { desc = 'Search recent files' })
-map('n', '<leader><leader>', '<cmd>Pick buffers include_current=false<CR>', { desc = 'Buffers' })
+map('n', '<leader>sb', '<cmd>Pick buffers include_current=false<CR>', { desc = 'Search buffers' })
 map('n', '<leader>/', '<cmd>Pick buf_lines scope="current"<CR>', { desc = 'Search this buffer' })
 map('n', '<leader>s/', '<cmd>Pick buf_lines scope="all"<CR>', { desc = 'Search open buffers' })
 map('n', '<leader>sw', function()

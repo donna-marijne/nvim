@@ -1,0 +1,3 @@
+# search dotfiles too, but not git internals
+--hidden
+--glob=!.git/
