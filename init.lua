@@ -2,6 +2,10 @@
 vim.g.mapleader = ' '
 vim.g.maplocalleader = ' '
 
+-- Set up filetype handling before anything below adds autocommands, so that
+-- indent detection and our FileType tweaks run after the filetype defaults
+vim.cmd('filetype plugin indent on')
+
 -- Options
 vim.o.number = true
 vim.o.relativenumber = true
@@ -16,6 +20,8 @@ vim.o.splitbelow = true
 vim.o.undofile = true
 vim.o.scrolloff = 8
 vim.o.confirm = true
+vim.o.list = true -- show invisible characters
+vim.opt.listchars = { lead = '·', trail = '·', tab = '» ', nbsp = '␣' }
 vim.o.winborder = 'rounded'
 
 -- Completion popup as you type
@@ -72,7 +78,12 @@ vim.pack.add({
   'https://github.com/stevearc/conform.nvim',
   'https://github.com/nvim-treesitter/nvim-treesitter',
   'https://github.com/navarasu/onedark.nvim',
+  'https://github.com/NMAC427/guess-indent.nvim',
 })
+
+-- Match the indentation of the file you open. Otherwise the filetype's own default
+-- applies (4 spaces for Python, tabs for Go), and then the options above (2 spaces)
+require('guess-indent').setup({})
 
 -- onedark color scheme
 require('onedark').setup({
@@ -155,12 +166,27 @@ vim.api.nvim_create_autocmd('LspAttach', {
   end,
 })
 
--- Tree-sitter highlighting
-require('nvim-treesitter').install({ 'python', 'go' })
+-- Tree-sitter highlighting, installing missing parsers as you open files
+local treesitter = require('nvim-treesitter')
+local available = treesitter.get_available()
 vim.api.nvim_create_autocmd('FileType', {
-  pattern = { 'python', 'go' },
-  callback = function()
-    pcall(vim.treesitter.start)
+  callback = function(event)
+    local language = vim.treesitter.language.get_lang(event.match)
+    if not language then
+      return
+    end
+
+    local start = function()
+      if vim.api.nvim_buf_is_valid(event.buf) and vim.treesitter.language.add(language) then
+        vim.treesitter.start(event.buf, language)
+      end
+    end
+
+    if vim.treesitter.language.add(language) then
+      start()
+    elseif vim.tbl_contains(available, language) then
+      treesitter.install(language):await(start)
+    end
   end,
 })
 
