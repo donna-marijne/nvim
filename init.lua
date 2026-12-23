@@ -53,10 +53,19 @@ vim.pack.add({
   'https://github.com/nvim-mini/mini.nvim',
   'https://github.com/stevearc/conform.nvim',
   'https://github.com/nvim-treesitter/nvim-treesitter',
+  'https://github.com/navarasu/onedark.nvim',
 })
 
+-- onedark color scheme
+require('onedark').setup({
+  style = 'darker',
+  code_style = {
+    comments = 'none',
+  },
+})
+vim.cmd.colorscheme('onedark')
+
 -- mini.nvim is a collection: each module is off until you call its setup()
-vim.cmd.colorscheme('catppuccin')
 require('mini.icons').setup()
 require('mini.statusline').setup()
 require('mini.ai').setup() -- more text objects, like `cia` (change inside argument)

@@ -15,6 +15,10 @@
     "nvim-treesitter": {
       "rev": "0ea9b65612c28ea189430686c57c37df9b0b9551",
       "src": "https://github.com/nvim-treesitter/nvim-treesitter"
+    },
+    "onedark.nvim": {
+      "rev": "b011f0eb58f2ffb2d84dc10017e28f3adf6db5a3",
+      "src": "https://github.com/navarasu/onedark.nvim"
     }
   }
 }
