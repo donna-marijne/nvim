@@ -108,6 +108,7 @@ vim.api.nvim_create_autocmd('LspAttach', {
 require('conform').setup({
   formatters_by_ft = {
     go = { 'gofmt' },
+    lua = { 'stylua' },
     python = { 'isort', 'black' }, -- run in this order
   },
   formatters = {
