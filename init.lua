@@ -6,6 +6,10 @@ vim.g.maplocalleader = ' '
 -- indent detection and our FileType tweaks run after the filetype defaults
 vim.cmd('filetype plugin indent on')
 
+-- File explorer (netrw): narrow side panel without the banner
+vim.g.netrw_winsize = 30
+vim.g.netrw_banner = 0
+
 -- Options
 vim.o.number = true
 vim.o.relativenumber = true
@@ -41,6 +45,15 @@ vim.keymap.set('i', '<C-y>', function()
   end
   return '<C-y>'
 end, { expr = true, desc = 'Accept completion' })
+
+vim.keymap.set('n', '<leader>q', vim.diagnostic.setloclist, { desc = 'Diagnostics list' })
+vim.keymap.set('n', '<leader>e', '<cmd>Lexplore %:p:h<CR>', { desc = 'File explorer' })
+
+-- Move between splits
+vim.keymap.set('n', '<C-h>', '<C-w><C-h>', { desc = 'Focus left window' })
+vim.keymap.set('n', '<C-j>', '<C-w><C-j>', { desc = 'Focus lower window' })
+vim.keymap.set('n', '<C-k>', '<C-w><C-k>', { desc = 'Focus upper window' })
+vim.keymap.set('n', '<C-l>', '<C-w><C-l>', { desc = 'Focus right window' })
 
 -- Briefly highlight yanked text
 vim.api.nvim_create_autocmd('TextYankPost', {
@@ -109,11 +122,40 @@ local snippets = require('mini.snippets')
 snippets.setup({ snippets = { snippets.gen_loader.from_lang() } })
 snippets.start_lsp_server({ match = false }) -- show them in the completion popup
 
-vim.keymap.set('n', '<leader>f', '<cmd>Pick files<CR>', { desc = 'Find files' })
-vim.keymap.set('n', '<leader>g', '<cmd>Pick grep_live<CR>', { desc = 'Search in files' })
-vim.keymap.set('n', '<leader>b', '<cmd>Pick buffers<CR>', { desc = 'Switch buffer' })
-vim.keymap.set('n', '<leader>h', '<cmd>Pick help<CR>', { desc = 'Search help' })
-vim.keymap.set('n', '<leader>d', '<cmd>Pick diagnostic<CR>', { desc = 'Diagnostics' })
+local map = vim.keymap.set
+map('n', '<leader>sh', '<cmd>Pick help<CR>', { desc = 'Search help' })
+map('n', '<leader>sk', '<cmd>Pick keymaps<CR>', { desc = 'Search keymaps' })
+map('n', '<leader>sf', '<cmd>Pick files<CR>', { desc = 'Search files' })
+map('n', '<leader>sg', '<cmd>Pick grep_live<CR>', { desc = 'Search by grep' })
+map('n', '<leader>sd', '<cmd>Pick diagnostic<CR>', { desc = 'Search diagnostics' })
+map('n', '<leader>sr', '<cmd>Pick resume<CR>', { desc = 'Resume last search' })
+map('n', '<leader>s.', '<cmd>Pick oldfiles<CR>', { desc = 'Search recent files' })
+map('n', '<leader><leader>', '<cmd>Pick buffers include_current=false<CR>', { desc = 'Buffers' })
+map('n', '<leader>/', '<cmd>Pick buf_lines scope="current"<CR>', { desc = 'Search this buffer' })
+map('n', '<leader>s/', '<cmd>Pick buf_lines scope="all"<CR>', { desc = 'Search open buffers' })
+map('n', '<leader>sw', function()
+  MiniPick.builtin.grep({ pattern = vim.fn.expand('<cword>') })
+end, { desc = 'Search current word' })
+map('n', '<leader>sn', function()
+  MiniPick.builtin.files(nil, { source = { cwd = vim.fn.stdpath('config') } })
+end, { desc = 'Search Neovim config' })
+map('n', '<leader>ss', function()
+  -- leave out pickers that fail without an argument
+  local names = vim.tbl_filter(function(name)
+    return name ~= 'lsp' and name ~= 'list' and name ~= 'hipatterns'
+  end, vim.tbl_keys(MiniPick.registry))
+  table.sort(names)
+  vim.ui.select(names, { prompt = 'Pickers' }, function(name)
+    if name then
+      vim.schedule(function()
+        MiniPick.registry[name]()
+      end)
+    end
+  end)
+end, { desc = 'Select a picker' })
+map({ 'n', 'x' }, '<leader>f', function()
+  require('conform').format({ async = true, lsp_format = 'fallback' })
+end, { desc = 'Format buffer' })
 
 -- Show which keys can follow
 local clue = require('mini.clue')
@@ -133,6 +175,8 @@ clue.setup({
     { mode = 'n', keys = '<C-w>' },
   },
   clues = {
+    { mode = 'n', keys = '<Leader>s', desc = '+Search' },
+    { mode = 'n', keys = '<Leader>t', desc = '+Toggle' },
     clue.gen_clues.builtin_completion(),
     clue.gen_clues.g(),
     clue.gen_clues.marks(),
@@ -156,13 +200,16 @@ vim.api.nvim_create_autocmd('LspAttach', {
       vim.keymap.set('n', keys, action, { buffer = event.buf, desc = desc })
     end
 
-    map('gd', vim.lsp.buf.definition, 'Go to definition')
-    map('gD', vim.lsp.buf.declaration, 'Go to declaration')
+    map('grd', vim.lsp.buf.definition, 'Go to definition')
+    map('grD', vim.lsp.buf.declaration, 'Go to declaration')
     map('grr', '<cmd>Pick lsp scope="references"<CR>', 'References')
     map('gri', '<cmd>Pick lsp scope="implementation"<CR>', 'Implementations')
     map('grt', '<cmd>Pick lsp scope="type_definition"<CR>', 'Type definition')
-    map('<leader>s', '<cmd>Pick lsp scope="document_symbol"<CR>', 'Symbols in file')
-    map('<leader>S', '<cmd>Pick lsp scope="workspace_symbol_live"<CR>', 'Symbols in project')
+    map('gO', '<cmd>Pick lsp scope="document_symbol"<CR>', 'Symbols in file')
+    map('gW', '<cmd>Pick lsp scope="workspace_symbol_live"<CR>', 'Symbols in project')
+    map('<leader>th', function()
+      vim.lsp.inlay_hint.enable(not vim.lsp.inlay_hint.is_enabled({ bufnr = event.buf }), { bufnr = event.buf })
+    end, 'Toggle inlay hints')
   end,
 })
 
