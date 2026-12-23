@@ -15,6 +15,7 @@ vim.o.splitright = true
 vim.o.splitbelow = true
 vim.o.undofile = true
 vim.o.scrolloff = 8
+vim.o.winborder = 'rounded' -- border around floating windows
 
 -- Completion popup as you type
 vim.o.autocomplete = true
