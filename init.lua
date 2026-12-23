@@ -15,7 +15,7 @@ vim.o.splitright = true
 vim.o.splitbelow = true
 vim.o.undofile = true
 vim.o.scrolloff = 8
-vim.o.winborder = 'rounded' -- border around floating windows
+vim.o.winborder = 'rounded'
 
 -- Completion popup as you type
 vim.o.autocomplete = true
@@ -35,14 +35,28 @@ vim.api.nvim_create_autocmd('TextYankPost', {
   end,
 })
 
+-- Update parsers whenever nvim-treesitter is updated (must come before vim.pack.add)
+vim.api.nvim_create_autocmd('PackChanged', {
+  callback = function(event)
+    if event.data.spec.name == 'nvim-treesitter' and event.data.kind == 'update' then
+      if not event.data.active then
+        vim.cmd.packadd('nvim-treesitter')
+      end
+      vim.cmd('TSUpdate')
+    end
+  end,
+})
+
 -- Plugins, using the built-in manager (:help vim.pack)
 vim.pack.add({
   'https://github.com/neovim/nvim-lspconfig',
   'https://github.com/nvim-mini/mini.nvim',
   'https://github.com/stevearc/conform.nvim',
+  'https://github.com/nvim-treesitter/nvim-treesitter',
 })
 
 -- mini.nvim is a collection: each module is off until you call its setup()
+vim.cmd.colorscheme('catppuccin')
 require('mini.icons').setup()
 require('mini.statusline').setup()
 require('mini.ai').setup() -- more text objects, like `cia` (change inside argument)
@@ -58,7 +72,7 @@ vim.keymap.set('n', '<leader>b', '<cmd>Pick buffers<CR>', { desc = 'Switch buffe
 vim.keymap.set('n', '<leader>h', '<cmd>Pick help<CR>', { desc = 'Search help' })
 vim.keymap.set('n', '<leader>d', '<cmd>Pick diagnostic<CR>', { desc = 'Diagnostics' })
 
--- Show which keys can follow (like which-key)
+-- Show which keys can follow
 local clue = require('mini.clue')
 clue.setup({
   triggers = {
@@ -104,12 +118,21 @@ vim.api.nvim_create_autocmd('LspAttach', {
   end,
 })
 
+-- Tree-sitter highlighting
+require('nvim-treesitter').install({ 'python', 'go' })
+vim.api.nvim_create_autocmd('FileType', {
+  pattern = { 'python', 'go' },
+  callback = function()
+    pcall(vim.treesitter.start)
+  end,
+})
+
 -- Format on save
 require('conform').setup({
   formatters_by_ft = {
     go = { 'gofmt' },
     lua = { 'stylua' },
-    python = { 'isort', 'black' }, -- run in this order
+    python = { 'isort', 'black' },
   },
   formatters = {
     isort = { prepend_args = { '--profile', 'black' } }, -- so the two agree
