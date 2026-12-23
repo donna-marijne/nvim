@@ -28,6 +28,13 @@ vim.diagnostic.config({ virtual_text = true })
 
 -- Keymaps
 vim.keymap.set('n', '<Esc>', '<cmd>nohlsearch<CR>', { desc = 'Clear search highlight' })
+vim.keymap.set('i', '<C-y>', function()
+  -- with nothing highlighted in the completion popup, accept the first item
+  if vim.fn.pumvisible() == 1 and vim.fn.complete_info({ 'selected' }).selected == -1 then
+    return '<C-n><C-y>'
+  end
+  return '<C-y>'
+end, { expr = true, desc = 'Accept completion' })
 
 -- Briefly highlight yanked text
 vim.api.nvim_create_autocmd('TextYankPost', {
@@ -86,6 +93,11 @@ require('mini.diff').setup() -- mark lines changed since the last git stage
 require('mini.extra').setup() -- extra pickers for mini.pick
 require('mini.pick').setup()
 
+-- Snippets: your own live in snippets/<language>.json
+local snippets = require('mini.snippets')
+snippets.setup({ snippets = { snippets.gen_loader.from_lang() } })
+snippets.start_lsp_server({ match = false }) -- show them in the completion popup
+
 vim.keymap.set('n', '<leader>f', '<cmd>Pick files<CR>', { desc = 'Find files' })
 vim.keymap.set('n', '<leader>g', '<cmd>Pick grep_live<CR>', { desc = 'Search in files' })
 vim.keymap.set('n', '<leader>b', '<cmd>Pick buffers<CR>', { desc = 'Switch buffer' })
@@ -124,6 +136,11 @@ clue.setup({
 -- LSP keymaps, only in buffers that have a language server
 vim.api.nvim_create_autocmd('LspAttach', {
   callback = function(event)
+    -- the snippet server isn't a real language server, so it gets no keymaps
+    if vim.lsp.get_client_by_id(event.data.client_id).name == 'mini.snippets' then
+      return
+    end
+
     local map = function(keys, action, desc)
       vim.keymap.set('n', keys, action, { buffer = event.buf, desc = desc })
     end
