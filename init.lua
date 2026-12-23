@@ -15,6 +15,7 @@ vim.o.splitright = true
 vim.o.splitbelow = true
 vim.o.undofile = true
 vim.o.scrolloff = 8
+vim.o.confirm = true
 vim.o.winborder = 'rounded'
 
 -- Completion popup as you type
@@ -32,6 +33,16 @@ vim.keymap.set('n', '<Esc>', '<cmd>nohlsearch<CR>', { desc = 'Clear search highl
 vim.api.nvim_create_autocmd('TextYankPost', {
   callback = function()
     vim.hl.hl_op()
+  end,
+})
+
+-- Don't re-indent the line when typing ':' in Python
+vim.api.nvim_create_autocmd('FileType', {
+  pattern = 'python',
+  callback = function()
+    vim.opt_local.cinkeys:remove(':')
+    vim.opt_local.indentkeys:remove(':')
+    vim.opt_local.indentkeys:remove('<:>')
   end,
 })
 
@@ -146,7 +157,7 @@ require('conform').setup({
   formatters = {
     isort = { prepend_args = { '--profile', 'black' } }, -- so the two agree
   },
-  format_on_save = { timeout_ms = 2000 },
+  format_on_save = { timeout_ms = 5000 },
 })
 
 -- Language servers (each one must be installed on your system)
