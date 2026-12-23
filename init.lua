@@ -27,17 +27,80 @@ vim.diagnostic.config({ virtual_text = true })
 -- Keymaps
 vim.keymap.set('n', '<Esc>', '<cmd>nohlsearch<CR>', { desc = 'Clear search highlight' })
 
+-- Briefly highlight yanked text
+vim.api.nvim_create_autocmd('TextYankPost', {
+  callback = function()
+    vim.hl.hl_op()
+  end,
+})
+
 -- Plugins, using the built-in manager (:help vim.pack)
 vim.pack.add({
   'https://github.com/neovim/nvim-lspconfig',
-  'https://github.com/nvim-mini/mini.pick',
+  'https://github.com/nvim-mini/mini.nvim',
 })
 
+-- mini.nvim is a collection: each module is off until you call its setup()
+require('mini.icons').setup()
+require('mini.statusline').setup()
+require('mini.ai').setup() -- more text objects, like `cia` (change inside argument)
+require('mini.surround').setup() -- add `sa`, delete `sd`, replace `sr`
+require('mini.pairs').setup() -- auto-close brackets and quotes
+require('mini.diff').setup() -- mark lines changed since the last git stage
+require('mini.extra').setup() -- extra pickers for mini.pick
 require('mini.pick').setup()
+
 vim.keymap.set('n', '<leader>f', '<cmd>Pick files<CR>', { desc = 'Find files' })
 vim.keymap.set('n', '<leader>g', '<cmd>Pick grep_live<CR>', { desc = 'Search in files' })
 vim.keymap.set('n', '<leader>b', '<cmd>Pick buffers<CR>', { desc = 'Switch buffer' })
 vim.keymap.set('n', '<leader>h', '<cmd>Pick help<CR>', { desc = 'Search help' })
+vim.keymap.set('n', '<leader>d', '<cmd>Pick diagnostic<CR>', { desc = 'Diagnostics' })
+
+-- Show which keys can follow (like which-key)
+local clue = require('mini.clue')
+clue.setup({
+  triggers = {
+    { mode = { 'n', 'x' }, keys = '<Leader>' },
+    { mode = { 'n', 'x' }, keys = 'g' },
+    { mode = { 'n', 'x' }, keys = 's' },
+    { mode = { 'n', 'x' }, keys = 'z' },
+    { mode = { 'n', 'x' }, keys = '[' },
+    { mode = { 'n', 'x' }, keys = ']' },
+    { mode = { 'n', 'x' }, keys = "'" },
+    { mode = { 'n', 'x' }, keys = '`' },
+    { mode = { 'n', 'x' }, keys = '"' },
+    { mode = { 'i', 'c' }, keys = '<C-r>' },
+    { mode = 'i', keys = '<C-x>' },
+    { mode = 'n', keys = '<C-w>' },
+  },
+  clues = {
+    clue.gen_clues.builtin_completion(),
+    clue.gen_clues.g(),
+    clue.gen_clues.marks(),
+    clue.gen_clues.registers(),
+    clue.gen_clues.square_brackets(),
+    clue.gen_clues.windows(),
+    clue.gen_clues.z(),
+  },
+  window = { delay = 300 },
+})
+
+-- LSP keymaps, only in buffers that have a language server
+vim.api.nvim_create_autocmd('LspAttach', {
+  callback = function(event)
+    local map = function(keys, action, desc)
+      vim.keymap.set('n', keys, action, { buffer = event.buf, desc = desc })
+    end
+
+    map('gd', vim.lsp.buf.definition, 'Go to definition')
+    map('gD', vim.lsp.buf.declaration, 'Go to declaration')
+    map('grr', '<cmd>Pick lsp scope="references"<CR>', 'References')
+    map('gri', '<cmd>Pick lsp scope="implementation"<CR>', 'Implementations')
+    map('grt', '<cmd>Pick lsp scope="type_definition"<CR>', 'Type definition')
+    map('<leader>s', '<cmd>Pick lsp scope="document_symbol"<CR>', 'Symbols in file')
+    map('<leader>S', '<cmd>Pick lsp scope="workspace_symbol_live"<CR>', 'Symbols in project')
+  end,
+})
 
 -- Language servers (each one must be installed on your system)
 vim.lsp.config('lua_ls', {
