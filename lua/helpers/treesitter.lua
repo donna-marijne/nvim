@@ -6,6 +6,7 @@ function M.setup()
   local available = treesitter.get_available()
 
   vim.api.nvim_create_autocmd('FileType', {
+    group = vim.api.nvim_create_augroup('config.treesitter', { clear = true }),
     callback = function(event)
       local language = vim.treesitter.language.get_lang(event.match)
       if not language then

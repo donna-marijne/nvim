@@ -13,6 +13,9 @@ vim.env.RIPGREP_CONFIG_PATH = vim.fn.stdpath('config') .. '/ripgreprc'
 vim.g.netrw_winsize = 30
 vim.g.netrw_banner = 0
 
+-- Autocommands go in one group, so re-sourcing this file replaces them
+local group = vim.api.nvim_create_augroup('config', { clear = true })
+
 -- Options
 vim.o.number = true
 vim.o.relativenumber = true
@@ -42,8 +45,14 @@ vim.o.completeopt = 'menuone,noselect,popup'
 vim.diagnostic.config({ virtual_text = true })
 
 -- Keymaps
-vim.keymap.set('n', '<Esc>', '<cmd>nohlsearch<CR>', { desc = 'Clear search highlight' })
-vim.keymap.set('i', '<C-y>', function()
+local function nmap(lhs, rhs, opts)
+  vim.keymap.set('n', lhs, rhs, opts)
+end
+local function imap(lhs, rhs, opts)
+  vim.keymap.set('i', lhs, rhs, opts)
+end
+nmap('<Esc>', '<cmd>nohlsearch<CR>', { desc = 'Clear search highlight' })
+imap('<C-y>', function()
   -- with nothing highlighted in the completion popup, accept the first item
   if vim.fn.pumvisible() == 1 and vim.fn.complete_info({ 'selected' }).selected == -1 then
     return '<C-n><C-y>'
@@ -51,17 +60,18 @@ vim.keymap.set('i', '<C-y>', function()
   return '<C-y>'
 end, { expr = true, desc = 'Accept completion' })
 
-vim.keymap.set('n', '<leader>q', vim.diagnostic.setloclist, { desc = 'Diagnostics list' })
-vim.keymap.set('n', '<leader>e', '<cmd>Lexplore %:p:h<CR>', { desc = 'File explorer' })
+nmap('<leader>q', vim.diagnostic.setloclist, { desc = 'Diagnostics list' })
+nmap('<leader>e', '<cmd>Lexplore %:p:h<CR>', { desc = 'File explorer' })
 
 -- Move between splits
-vim.keymap.set('n', '<C-h>', '<C-w><C-h>', { desc = 'Focus left window' })
-vim.keymap.set('n', '<C-j>', '<C-w><C-j>', { desc = 'Focus lower window' })
-vim.keymap.set('n', '<C-k>', '<C-w><C-k>', { desc = 'Focus upper window' })
-vim.keymap.set('n', '<C-l>', '<C-w><C-l>', { desc = 'Focus right window' })
+nmap('<C-h>', '<C-w><C-h>', { desc = 'Focus left window' })
+nmap('<C-j>', '<C-w><C-j>', { desc = 'Focus lower window' })
+nmap('<C-k>', '<C-w><C-k>', { desc = 'Focus upper window' })
+nmap('<C-l>', '<C-w><C-l>', { desc = 'Focus right window' })
 
 -- Briefly highlight yanked text
 vim.api.nvim_create_autocmd('TextYankPost', {
+  group = group,
   callback = function()
     vim.hl.hl_op()
   end,
@@ -69,6 +79,7 @@ vim.api.nvim_create_autocmd('TextYankPost', {
 
 -- Don't re-indent the line when typing ':' in Python
 vim.api.nvim_create_autocmd('FileType', {
+  group = group,
   pattern = 'python',
   callback = function()
     vim.opt_local.cinkeys:remove(':')
@@ -79,6 +90,7 @@ vim.api.nvim_create_autocmd('FileType', {
 
 -- Update parsers whenever nvim-treesitter is updated (must come before vim.pack.add)
 vim.api.nvim_create_autocmd('PackChanged', {
+  group = group,
   callback = function(event)
     if event.data.spec.name == 'nvim-treesitter' and event.data.kind == 'update' then
       if not event.data.active then
@@ -136,25 +148,24 @@ snippets.setup({ snippets = { snippets.gen_loader.from_lang() } })
 snippets.start_lsp_server({ match = false }) -- show them in the completion popup
 
 local pickers = require('helpers.pickers') -- lua/helpers/pickers.lua
-local map = vim.keymap.set
-map('n', '<leader>sh', '<cmd>Pick help<CR>', { desc = 'Search help' })
-map('n', '<leader>sk', '<cmd>Pick keymaps<CR>', { desc = 'Search keymaps' })
-map('n', '<leader><leader>', pickers.files, { desc = 'Search files' })
-map('n', '<leader>sg', '<cmd>Pick grep_live<CR>', { desc = 'Search by grep' })
-map('n', '<leader>sd', '<cmd>Pick diagnostic<CR>', { desc = 'Search diagnostics' })
-map('n', '<leader>sr', '<cmd>Pick resume<CR>', { desc = 'Resume last search' })
-map('n', '<leader>s.', '<cmd>Pick oldfiles<CR>', { desc = 'Search recent files' })
-map('n', '<leader>sb', '<cmd>Pick buffers include_current=false<CR>', { desc = 'Search buffers' })
-map('n', '<leader>/', '<cmd>Pick buf_lines scope="current"<CR>', { desc = 'Search this buffer' })
-map('n', '<leader>s/', '<cmd>Pick buf_lines scope="all"<CR>', { desc = 'Search open buffers' })
-map('n', '<leader>sw', function()
+nmap('<leader>sh', '<cmd>Pick help<CR>', { desc = 'Search help' })
+nmap('<leader>sk', '<cmd>Pick keymaps<CR>', { desc = 'Search keymaps' })
+nmap('<leader><leader>', pickers.files, { desc = 'Search files' })
+nmap('<leader>sg', '<cmd>Pick grep_live<CR>', { desc = 'Search by grep' })
+nmap('<leader>sd', '<cmd>Pick diagnostic<CR>', { desc = 'Search diagnostics' })
+nmap('<leader>sr', '<cmd>Pick resume<CR>', { desc = 'Resume last search' })
+nmap('<leader>s.', '<cmd>Pick oldfiles<CR>', { desc = 'Search recent files' })
+nmap('<leader>sb', '<cmd>Pick buffers include_current=false<CR>', { desc = 'Search buffers' })
+nmap('<leader>/', '<cmd>Pick buf_lines scope="current"<CR>', { desc = 'Search this buffer' })
+nmap('<leader>s/', '<cmd>Pick buf_lines scope="all"<CR>', { desc = 'Search open buffers' })
+nmap('<leader>sw', function()
   MiniPick.builtin.grep({ pattern = vim.fn.expand('<cword>') })
 end, { desc = 'Search current word' })
-map('n', '<leader>sn', function()
+nmap('<leader>sn', function()
   MiniPick.builtin.files(nil, { source = { cwd = vim.fn.stdpath('config') } })
 end, { desc = 'Search Neovim config' })
-map('n', '<leader>ss', pickers.select, { desc = 'Select a picker' })
-map({ 'n', 'x' }, '<leader>f', function()
+nmap('<leader>ss', pickers.select, { desc = 'Select a picker' })
+vim.keymap.set({ 'n', 'x' }, '<leader>f', function()
   require('conform').format({ async = true, lsp_format = 'fallback' })
 end, { desc = 'Format buffer' })
 
@@ -191,6 +202,7 @@ clue.setup({
 
 -- LSP keymaps, only in buffers that have a language server
 vim.api.nvim_create_autocmd('LspAttach', {
+  group = group,
   callback = function(event)
     -- the snippet server isn't a real language server, so it gets no keymaps
     if vim.lsp.get_client_by_id(event.data.client_id).name == 'mini.snippets' then
@@ -198,7 +210,7 @@ vim.api.nvim_create_autocmd('LspAttach', {
     end
 
     local lsp_map = function(keys, action, desc)
-      vim.keymap.set('n', keys, action, { buffer = event.buf, desc = desc })
+      nmap(keys, action, { buffer = event.buf, desc = desc })
     end
 
     lsp_map('grd', vim.lsp.buf.definition, 'Go to definition')

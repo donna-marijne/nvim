@@ -7,6 +7,7 @@ local M = {}
 -- previous file
 local recent = {} -- files entered in this session, newest first
 vim.api.nvim_create_autocmd('BufEnter', {
+  group = vim.api.nvim_create_augroup('config.pickers', { clear = true }),
   callback = function(event)
     local path = vim.api.nvim_buf_get_name(event.buf)
     if path == '' or vim.bo[event.buf].buftype ~= '' then
