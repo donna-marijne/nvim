@@ -51,7 +51,11 @@ end
 local function imap(lhs, rhs, opts)
   vim.keymap.set('i', lhs, rhs, opts)
 end
-nmap('<Esc>', '<cmd>nohlsearch<CR>', { desc = 'Clear search highlight' })
+-- <C-l> normally clears extra cursors too, but it moves between splits here
+nmap('<Esc>', function()
+  vim.cmd.nohlsearch()
+  vim.api.nvim_buf_clear_namespace(0, vim.api.nvim_create_namespace('nvim.multicursor'), 0, -1)
+end, { desc = 'Clear highlights and extra cursors' })
 imap('<C-y>', function()
   -- with nothing highlighted in the completion popup, accept the first item
   if vim.fn.pumvisible() == 1 and vim.fn.complete_info({ 'selected' }).selected == -1 then
@@ -166,7 +170,7 @@ nmap('<leader>sn', function()
 end, { desc = 'Search Neovim config' })
 nmap('<leader>ss', pickers.select, { desc = 'Select a picker' })
 vim.keymap.set({ 'n', 'x' }, '<leader>f', function()
-  require('conform').format({ async = true, lsp_format = 'fallback' })
+  require('conform').format({ async = true })
 end, { desc = 'Format buffer' })
 
 -- Show which keys can follow
@@ -239,6 +243,8 @@ require('conform').setup({
   formatters = {
     isort = { prepend_args = { '--profile', 'black' } }, -- so the two agree
   },
+  -- with no formatter listed above, use the language server's (also for <leader>f)
+  default_format_opts = { lsp_format = 'fallback' },
   format_on_save = { timeout_ms = 5000 },
 })
 
