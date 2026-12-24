@@ -238,7 +238,7 @@ require('helpers.treesitter').setup()
 -- Format on save
 require('conform').setup({
   formatters_by_ft = {
-    go = { 'gofmt' },
+    go = { 'goimports' }, -- gofmt, plus adding and removing imports
     lua = { 'stylua' },
     python = { 'isort', 'black' },
   },
