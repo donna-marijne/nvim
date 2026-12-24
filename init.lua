@@ -25,9 +25,11 @@ vim.o.tabstop = 2
 vim.o.splitright = true
 vim.o.splitbelow = true
 vim.o.undofile = true
+vim.o.clipboard = 'unnamedplus'
+vim.o.showmode = false
 vim.o.scrolloff = 8
 vim.o.confirm = true
-vim.o.list = true -- show invisible characters
+vim.o.list = true
 vim.opt.listchars = { lead = '·', trail = '·', tab = '» ', nbsp = '␣' }
 vim.o.winborder = 'rounded'
 
@@ -102,10 +104,17 @@ vim.pack.add({
 require('guess-indent').setup({})
 
 -- onedark color scheme
+local comment = { fg = '#646a76' } -- lighter than the theme's grey, to be readable
 require('onedark').setup({
   style = 'darker',
   code_style = {
     comments = 'none',
+  },
+  highlights = {
+    Comment = comment,
+    ['@comment'] = comment,
+    ['@lsp.type.comment'] = comment,
+    Whitespace = { fg = '#363b45' }, -- the listchars markers: barely visible
   },
 })
 vim.cmd.colorscheme('onedark')
