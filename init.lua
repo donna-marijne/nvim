@@ -125,10 +125,11 @@ local snippets = require('mini.snippets')
 snippets.setup({ snippets = { snippets.gen_loader.from_lang() } })
 snippets.start_lsp_server({ match = false }) -- show them in the completion popup
 
+local pickers = require('helpers.pickers') -- lua/helpers/pickers.lua
 local map = vim.keymap.set
 map('n', '<leader>sh', '<cmd>Pick help<CR>', { desc = 'Search help' })
 map('n', '<leader>sk', '<cmd>Pick keymaps<CR>', { desc = 'Search keymaps' })
-map('n', '<leader><leader>', '<cmd>Pick files<CR>', { desc = 'Search files' })
+map('n', '<leader><leader>', pickers.files, { desc = 'Search files' })
 map('n', '<leader>sg', '<cmd>Pick grep_live<CR>', { desc = 'Search by grep' })
 map('n', '<leader>sd', '<cmd>Pick diagnostic<CR>', { desc = 'Search diagnostics' })
 map('n', '<leader>sr', '<cmd>Pick resume<CR>', { desc = 'Resume last search' })
@@ -142,20 +143,7 @@ end, { desc = 'Search current word' })
 map('n', '<leader>sn', function()
   MiniPick.builtin.files(nil, { source = { cwd = vim.fn.stdpath('config') } })
 end, { desc = 'Search Neovim config' })
-map('n', '<leader>ss', function()
-  -- leave out pickers that fail without an argument
-  local names = vim.tbl_filter(function(name)
-    return name ~= 'lsp' and name ~= 'list' and name ~= 'hipatterns'
-  end, vim.tbl_keys(MiniPick.registry))
-  table.sort(names)
-  vim.ui.select(names, { prompt = 'Pickers' }, function(name)
-    if name then
-      vim.schedule(function()
-        MiniPick.registry[name]()
-      end)
-    end
-  end)
-end, { desc = 'Select a picker' })
+map('n', '<leader>ss', pickers.select, { desc = 'Select a picker' })
 map({ 'n', 'x' }, '<leader>f', function()
   require('conform').format({ async = true, lsp_format = 'fallback' })
 end, { desc = 'Format buffer' })
@@ -217,28 +205,7 @@ vim.api.nvim_create_autocmd('LspAttach', {
 })
 
 -- Tree-sitter highlighting, installing missing parsers as you open files
-local treesitter = require('nvim-treesitter')
-local available = treesitter.get_available()
-vim.api.nvim_create_autocmd('FileType', {
-  callback = function(event)
-    local language = vim.treesitter.language.get_lang(event.match)
-    if not language then
-      return
-    end
-
-    local start = function()
-      if vim.api.nvim_buf_is_valid(event.buf) and vim.treesitter.language.add(language) then
-        vim.treesitter.start(event.buf, language)
-      end
-    end
-
-    if vim.treesitter.language.add(language) then
-      start()
-    elseif vim.tbl_contains(available, language) then
-      treesitter.install(language):await(start)
-    end
-  end,
-})
+require('helpers.treesitter').setup()
 
 -- Format on save
 require('conform').setup({
