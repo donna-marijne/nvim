@@ -118,7 +118,8 @@ require('mini.surround').setup() -- add `sa`, delete `sd`, replace `sr`
 require('mini.pairs').setup() -- auto-close brackets and quotes
 require('mini.diff').setup() -- mark lines changed since the last git stage
 require('mini.extra').setup() -- extra pickers for mini.pick
-require('mini.pick').setup()
+local MiniPick = require('mini.pick')
+MiniPick.setup()
 
 -- Snippets: your own live in snippets/<language>.json
 local snippets = require('mini.snippets')
@@ -187,18 +188,18 @@ vim.api.nvim_create_autocmd('LspAttach', {
       return
     end
 
-    local map = function(keys, action, desc)
+    local lsp_map = function(keys, action, desc)
       vim.keymap.set('n', keys, action, { buffer = event.buf, desc = desc })
     end
 
-    map('grd', vim.lsp.buf.definition, 'Go to definition')
-    map('grD', vim.lsp.buf.declaration, 'Go to declaration')
-    map('grr', '<cmd>Pick lsp scope="references"<CR>', 'References')
-    map('gri', '<cmd>Pick lsp scope="implementation"<CR>', 'Implementations')
-    map('grt', '<cmd>Pick lsp scope="type_definition"<CR>', 'Type definition')
-    map('gO', '<cmd>Pick lsp scope="document_symbol"<CR>', 'Symbols in file')
-    map('gW', '<cmd>Pick lsp scope="workspace_symbol_live"<CR>', 'Symbols in project')
-    map('<leader>th', function()
+    lsp_map('grd', vim.lsp.buf.definition, 'Go to definition')
+    lsp_map('grD', vim.lsp.buf.declaration, 'Go to declaration')
+    lsp_map('grr', '<cmd>Pick lsp scope="references"<CR>', 'References')
+    lsp_map('gri', '<cmd>Pick lsp scope="implementation"<CR>', 'Implementations')
+    lsp_map('grt', '<cmd>Pick lsp scope="type_definition"<CR>', 'Type definition')
+    lsp_map('gO', '<cmd>Pick lsp scope="document_symbol"<CR>', 'Symbols in file')
+    lsp_map('gW', '<cmd>Pick lsp scope="workspace_symbol_live"<CR>', 'Symbols in project')
+    lsp_map('<leader>th', function()
       vim.lsp.inlay_hint.enable(not vim.lsp.inlay_hint.is_enabled({ bufnr = event.buf }), { bufnr = event.buf })
     end, 'Toggle inlay hints')
   end,

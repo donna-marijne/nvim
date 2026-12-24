@@ -1,4 +1,6 @@
 -- Custom pickers built on mini.pick
+local MiniPick = require('mini.pick')
+
 local M = {}
 
 -- File picker with recent files first, so <Space><Space><Enter> goes back to the
