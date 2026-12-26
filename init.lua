@@ -40,6 +40,7 @@ vim.o.winborder = 'rounded'
 vim.o.autocomplete = true
 vim.o.complete = 'o'
 vim.o.completeopt = 'menuone,noselect,popup'
+vim.o.pumheight = 10
 
 -- Show error messages at the end of the line
 vim.diagnostic.config({ virtual_text = true })
