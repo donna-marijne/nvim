@@ -142,7 +142,12 @@ require('mini.icons').setup()
 require('mini.statusline').setup()
 -- more text objects, like `cia` (change inside argument). Its "next" mappings are
 -- off so that `an` and `in` keep growing and shrinking the Tree-sitter selection
-require('mini.ai').setup({ mappings = { around_next = '', inside_next = '' } })
+require('mini.ai').setup({
+  mappings = { around_next = '', inside_next = '' },
+  custom_textobjects = {
+    c = require('helpers.textobjects').css_class, -- lua/helpers/textobjects.lua
+  },
+})
 require('mini.surround').setup() -- add `sa`, delete `sd`, replace `sr`
 require('mini.pairs').setup() -- auto-close brackets and quotes
 require('mini.diff').setup() -- mark lines changed since the last git stage
