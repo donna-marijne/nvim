@@ -36,8 +36,7 @@ vim.o.list = true
 vim.opt.listchars = { lead = '·', trail = '·', tab = '» ', nbsp = '␣' }
 vim.o.winborder = 'rounded'
 
--- Completion popup as you type
-vim.o.autocomplete = true
+-- Completion popup, only when asked for with <C-Space>
 vim.o.complete = 'o'
 vim.o.completeopt = 'menuone,noselect,popup'
 vim.o.pumheight = 10
@@ -57,6 +56,7 @@ nmap('<Esc>', function()
   vim.cmd.nohlsearch()
   vim.api.nvim_buf_clear_namespace(0, vim.api.nvim_create_namespace('nvim.multicursor'), 0, -1)
 end, { desc = 'Clear highlights and extra cursors' })
+imap('<C-Space>', '<C-x><C-o>', { desc = 'Complete' })
 imap('<C-y>', function()
   -- with nothing highlighted in the completion popup, accept the first item
   if vim.fn.pumvisible() == 1 and vim.fn.complete_info({ 'selected' }).selected == -1 then
