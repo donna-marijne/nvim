@@ -114,6 +114,7 @@ vim.pack.add({
   'https://github.com/nvim-treesitter/nvim-treesitter',
   'https://github.com/navarasu/onedark.nvim',
   'https://github.com/NMAC427/guess-indent.nvim',
+  'https://github.com/windwp/nvim-ts-autotag',
 })
 
 -- Match the indentation of the file you open. Otherwise the filetype's own default
@@ -239,20 +240,24 @@ vim.api.nvim_create_autocmd('LspAttach', {
   end,
 })
 
--- TypeScript server extras for JSX and Angular
+-- Auto-close tags
+require('nvim-ts-autotag').setup({ opts = { enable_rename = false } })
+
+-- Editing one tag renames its partner. In Angular, `html` covers .html templates and
+-- `angularls` the ones inside .ts files
 vim.api.nvim_create_autocmd('LspAttach', {
   group = group,
   callback = function(event)
     local client = vim.lsp.get_client_by_id(event.data.client_id)
-    -- (in Angular, `html` covers .html templates and `angularls` the ones inside .ts files)
     if client.name == 'tsc' or client.name == 'angularls' or client.name == 'html' then
       vim.lsp.linked_editing_range.enable(true, { client_id = client.id })
     end
-    if client.name == 'tsc' then
-      require('helpers.autotag').attach(client, event.buf)
-    end
   end,
 })
+
+-- Show colors reported by language servers (like Tailwind classes) as a small patch
+-- before the text, instead of recoloring the text itself
+vim.lsp.document_color.enable(true, nil, { style = '■ ' })
 
 -- Tree-sitter highlighting, installing missing parsers as you open files
 require('helpers.treesitter').setup()
