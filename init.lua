@@ -220,6 +220,12 @@ vim.api.nvim_create_autocmd('LspAttach', {
       nmap(keys, action, { buffer = event.buf, desc = desc })
     end
 
+    lsp_map('grn', function()
+      -- in Angular projects tsc can rename too, but only the Angular server updates
+      -- templates, and asking both would prompt twice and apply the edit twice
+      local angular = #vim.lsp.get_clients({ bufnr = event.buf, name = 'angularls' }) > 0
+      vim.lsp.buf.rename(nil, angular and { name = 'angularls' } or nil)
+    end, 'Rename')
     lsp_map('grd', vim.lsp.buf.definition, 'Go to definition')
     lsp_map('grD', vim.lsp.buf.declaration, 'Go to declaration')
     lsp_map('grr', '<cmd>Pick lsp scope="references"<CR>', 'References')
@@ -233,14 +239,16 @@ vim.api.nvim_create_autocmd('LspAttach', {
   end,
 })
 
--- TypeScript server extras for JSX: editing one tag renames its partner, and typing
--- `>` adds the closing tag (lua/helpers/autotag.lua)
+-- TypeScript server extras for JSX and Angular
 vim.api.nvim_create_autocmd('LspAttach', {
   group = group,
   callback = function(event)
     local client = vim.lsp.get_client_by_id(event.data.client_id)
-    if client.name == 'tsc' then
+    -- (in Angular, `html` covers .html templates and `angularls` the ones inside .ts files)
+    if client.name == 'tsc' or client.name == 'angularls' or client.name == 'html' then
       vim.lsp.linked_editing_range.enable(true, { client_id = client.id })
+    end
+    if client.name == 'tsc' then
       require('helpers.autotag').attach(client, event.buf)
     end
   end,
@@ -261,6 +269,7 @@ require('conform').setup({
     css = prettier,
     scss = prettier,
     html = prettier,
+    htmlangular = prettier,
     json = prettier,
     jsonc = prettier,
     go = { 'goimports' }, -- gofmt, plus adding and removing imports
@@ -288,6 +297,17 @@ vim.lsp.config('lua_ls', {
 -- ESLint only reports problems and offers fixes: formatting is Prettier's job
 vim.lsp.config('eslint', { settings = { format = false } })
 
+-- Only start these in projects set up for them: without this, both would also start
+-- for unrelated TypeScript files
+vim.lsp.config('angularls', { workspace_required = true })
+vim.lsp.config('oxlint', { workspace_required = true })
+
+-- HTML tags and attributes; formatting is Prettier's job
+vim.lsp.config('html', {
+  filetypes = { 'html', 'htmlangular' },
+  init_options = { provideFormatter = false },
+})
+
 vim.lsp.enable({
   'lua_ls',
   'gopls',
@@ -296,4 +316,6 @@ vim.lsp.enable({
   'eslint',
   'oxlint',
   'tailwindcss',
+  'angularls',
+  'html',
 })
