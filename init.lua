@@ -232,12 +232,36 @@ vim.api.nvim_create_autocmd('LspAttach', {
   end,
 })
 
+-- TypeScript server extras for JSX: editing one tag renames its partner, and typing
+-- `>` adds the closing tag (lua/helpers/autotag.lua)
+vim.api.nvim_create_autocmd('LspAttach', {
+  group = group,
+  callback = function(event)
+    local client = vim.lsp.get_client_by_id(event.data.client_id)
+    if client.name == 'tsc' then
+      vim.lsp.linked_editing_range.enable(true, { client_id = client.id })
+      require('helpers.autotag').attach(client, event.buf)
+    end
+  end,
+})
+
 -- Tree-sitter highlighting, installing missing parsers as you open files
 require('helpers.treesitter').setup()
 
--- Format on save
+-- Formatting (confirm)
+-- prettier will use the node_modules version
+local prettier = { 'prettier' }
 require('conform').setup({
   formatters_by_ft = {
+    javascript = prettier,
+    javascriptreact = prettier,
+    typescript = prettier,
+    typescriptreact = prettier,
+    css = prettier,
+    scss = prettier,
+    html = prettier,
+    json = prettier,
+    jsonc = prettier,
     go = { 'goimports' }, -- gofmt, plus adding and removing imports
     lua = { 'stylua' },
     python = { 'isort', 'black' },
@@ -259,4 +283,16 @@ vim.lsp.config('lua_ls', {
     },
   },
 })
-vim.lsp.enable({ 'lua_ls', 'gopls', 'pyright' })
+
+-- ESLint only reports problems and offers fixes: formatting is Prettier's job
+vim.lsp.config('eslint', { settings = { format = false } })
+
+vim.lsp.enable({
+  'lua_ls',
+  'gopls',
+  'pyright',
+  'tsc',
+  'eslint',
+  'oxlint',
+  'tailwindcss',
+})
