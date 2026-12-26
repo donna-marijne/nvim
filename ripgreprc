@@ -1,3 +1,5 @@
 # search dotfiles too, but not git internals
 --hidden
 --glob=!.git/
+# respect .gitignore even in folders that are not git repositories yet
+--no-require-git
